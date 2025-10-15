@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Cinema Royale - Corrected</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  :root{
+    --bg:#f5f7fb;
+    --card:#ffffff;
+    --text:#111827;
+    --muted:#6b7280;
+    --accent:#dc3545;
+    --accent-2:#ff4d4d;
+    --glass-bg: rgba(255,255,255,0.14);
+    --glass-border: rgba(255,255,255,0.25);
+  }
+  body.dark {
+    --bg:#0b0b0d;
+    --card:#111214;
+    --text:#e6e6e6;
+    --muted:#9ca3af;
+    --glass-bg: rgba(20,20,20,0.75);
+    --glass-border: rgba(255,255,255,0.04);
+  }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family:'Poppins',system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    transition:background 200ms ease, color 200ms ease;
+  }
+  .app-navbar{
+    background: linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.6));
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  body.dark .app-navbar{
+    background: linear-gradient(180deg, rgba(12,12,12,0.92), rgba(12,12,12,0.88));
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .brand{ font-weight:700; color:var(--accent); letter-spacing:0.2px; font-size:1.25rem; }
+  .nav-btn{ border-radius:8px; }
+  .login-page{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background-image: url('https://images.pexels.com/photos/7991231/pexels-photo-7991231.jpeg?auto=compress&cs=tinysrgb&w=1600');
+    background-position:center;
+    background-size:cover;
+    position:relative;
+  }
+  .login-page::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(180deg, rgba(2,6,23,0.55), rgba(2,6,23,0.55));
+    backdrop-filter: blur(3px);
+  }
+  .login-card{
+    position:relative;
+    z-index:2;
+    width:360px;
+    padding:28px;
+    border-radius:14px;
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    box-shadow:0 12px 30px rgba(2,6,23,0.3);
+    color:var(--text);
+  }
+  .login-card h2{ margin-bottom:6px; font-weight:700; }
+  .login-sub{ color:var(--muted); font-size:0.95rem; margin-bottom:18px; }
+  .login-card .form-control{
+    background:transparent;
+    color:var(--text);
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,0.12);
+  }
+  body.dark .login-card .form-control{ border-color: rgba(255,255,255,0.06); }
+  .login-card .btn-primary{
+    background: linear-gradient(90deg,var(--accent),var(--accent-2));
+    border:none;
+    border-radius:8px;
+    padding:10px 14px;
+  }
+  .movie-card{
+    background:var(--card);
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow: 0 8px 20px rgba(2,6,23,0.06);
+    transition: transform 220ms ease, box-shadow 220ms ease;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+  }
+  body.dark .movie-card{ box-shadow: 0 6px 18px rgba(0,0,0,0.6); }
+  .movie-card:hover{ transform: translateY(-6px); box-shadow: 0 18px 40px rgba(2,6,23,0.12); }
+  .movie-poster{ width:100%; height:360px; object-fit:cover; background:#e6e6e6; }
+  .movie-title{ padding:12px; font-weight:600; color:var(--text); flex:1; }
+  .movie-actions{
+    padding:12px;
+    border-top:1px solid rgba(0,0,0,0.04);
+    display:flex;
+    gap:8px;
+    justify-content:flex-end;
+  }
+  body.dark .movie-actions{ border-top:1px solid rgba(255,255,255,0.03); }
+  .seat-map{ display:flex; flex-direction:column; gap:10px; align-items:center; }
+  .seat-row{ display:flex; gap:8px; align-items:center; }
+  .seat-label{ width:38px; text-align:center; font-weight:600; color:var(--muted); }
+  .seat{
+    width:42px; height:42px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:8px;
+    font-weight:600;
+    cursor:pointer;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+    background:#ffffff;
+    border:1px solid rgba(0,0,0,0.08);
+    color:var(--text);
+  }
+  body.dark .seat{ background:#141416; border:1px solid rgba(255,255,255,0.04); }
+  .seat:hover{ transform: translateY(-5px); box-shadow:0 8px 18px rgba(2,6,23,0.08); }
+  .seat.available{ background: linear-gradient(180deg,#fff,#fafafa); }
+  .seat.selected{ background: linear-gradient(180deg,var(--accent),var(--accent-2)); color:#fff; box-shadow:0 12px 30px rgba(220,53,69,0.18); }
+  .seat.booked{ background:#777; color:#fff; cursor:not-allowed; transform:none; box-shadow:none; }
+  .food-item{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    background:var(--card);
+    padding:8px;
+    border-radius:8px;
+    border:1px solid rgba(0,0,0,0.04);
+  }
+  body.dark .food-item{ border:1px solid rgba(255,255,255,0.03); }
+  .cart-summary, .ticket-card{
+    background:var(--card);
+    padding:12px;
+    border-radius:10px;
+    border:1px solid rgba(0,0,0,0.04);
+  }
+  body.dark .cart-summary, body.dark .ticket-card{ border:1px solid rgba(255,255,255,0.03); }
+  .btn-primary-custom{
+    background: linear-gradient(90deg,var(--accent),var(--accent-2));
+    border:none; color:#fff; padding:10px 14px; border-radius:8px;
+  }
+  .btn-outline-custom{
+    border:1px solid rgba(0,0,0,0.08);
+    background:transparent;
+    color:var(--text);
+  }
+  body.dark .btn-outline-custom{ border:1px solid rgba(255,255,255,0.04); }
+  .muted{ color:var(--muted); font-size:0.95rem; }
+  .gap-12{ gap:12px; }
+  @media(max-width:768px){
+    .movie-poster{ height:240px; }
+    .login-card{ width:92%; padding:20px; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+/* Cinema Royale - Corrected Version
+    Features:
+    - Restored and functional Profile Page
+    - OMDb API fetch for movies
+    - Login and profile with analysis chart
+    - Seat booking with persistent booked seats per movie
+    - Food selection, cart, booking, and ticket management
+*/
+
+const { useState, useEffect, useRef } = React;
+const OMDB_KEY = "8d3d10d";
+
+function BookingHistoryChart({ tickets, darkMode }){
+    const chartRef = useRef(null);
+    const chartInstance = useRef(null);
+
+    useEffect(() => {
+        if (!chartRef.current || tickets.length < 2) {
+             if (chartInstance.current) {
+                chartInstance.current.destroy();
+                chartInstance.current = null;
+            }
+            return;
+        }
+
+        const sortedTickets = [...tickets].sort((a,b) => new Date(a.time) - new Date(b.time));
+        const labels = sortedTickets.map(t => new Date(t.time).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }));
+        const data = sortedTickets.map(t => t.total);
+       
+        const textColor = darkMode ? 'rgba(230, 230, 230, 0.8)' : 'rgba(17, 24, 39, 0.7)';
+        const gridColor = darkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+
+        if (chartInstance.current) {
+            chartInstance.current.destroy();
+        }
+
+        const ctx = chartRef.current.getContext('2d');
+        chartInstance.current = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Total Spending (₹)',
+                    data: data,
+                    fill: true,
+                    backgroundColor: 'rgba(220, 53, 69, 0.2)',
+                    borderColor: 'rgba(220, 53, 69, 1)',
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { labels: { color: textColor } },
+                    tooltip: { callbacks: { label: (context) => `Spent: ₹${context.parsed.y}` } }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor } },
+                    x: { ticks: { color: textColor }, grid: { color: gridColor } }
+                }
+            }
+        });
+
+        return () => {
+            if (chartInstance.current) {
+                chartInstance.current.destroy();
+                chartInstance.current = null;
+            }
+        };
+
+    }, [tickets, darkMode]);
+   
+    if (tickets.length < 2) {
+        return <div className="muted p-3 text-center">Book at least two tickets to see your spending history chart.</div>;
+    }
+
+    return <canvas ref={chartRef}></canvas>;
+}
+
+function App(){
+  const [user, setUser] = useState(localStorage.getItem('cinema_user') || null);
+  const [page, setPage] = useState(user ? 'home' : 'login');
+  const [darkMode, setDarkMode] = useState(localStorage.getItem('cinema_dark') === 'true');
+  const [movies, setMovies] = useState([]);
+  const [search, setSearch] = useState('');
+  const [selectedMovie, setSelectedMovie] = useState(null);
+  const [selectedSeats, setSelectedSeats] = useState([]);
+  const [cartFood, setCartFood] = useState([]);
+  const [ticket, setTicket] = useState(null);
+ 
+  const [allTickets, setAllTickets] = useState(() => JSON.parse(localStorage.getItem('cinema_tickets') || '{}'));
+  const [bookings, setBookings] = useState(() => JSON.parse(localStorage.getItem('cinema_bookings') || '{}'));
+ 
+  const qrRef = useRef(null);
+
+  const foodItems = [
+    {id:'f1', name:'Popcorn (Regular)', price:120, img:'https://images.pexels.com/photos/33129/popcorn-movie-party-entertainment.jpg'},
+    {id:'f2', name:'Soft Drink (500ml)', price:90, img:'https://images.pexels.com/photos/50593/coca-cola-cold-drink-soft-drink-coke-50593.jpeg'},
+    {id:'f3', name:'Nachos', price:150, img:'https://images.pexels.com/photos/6544374/pexels-photo-6544374.jpeg'},
+    {id:'f4', name:'Burger', price:180, img:'https://images.pexels.com/photos/2983098/pexels-photo-2983098.jpeg'}
+  ];
+ 
+  const movieIds = [
+    "tt0110912","tt0118694","tt0109830","tt0468569","tt0137523","tt0120815","tt1375666","tt0114369",
+    "tt0118799","tt0317248","tt0816692","tt0102926","tt0172495","tt0120689","tt0169547","tt0114709"
+  ];
+
+  useEffect(() => {
+    document.body.className = darkMode ? 'dark' : '';
+    localStorage.setItem('cinema_dark', darkMode ? 'true' : 'false');
+  }, [darkMode]);
+
+  useEffect(() => {
+    const fetchMovies = async () => {
+      try {
+        const data = await Promise.all(movieIds.map(async id => {
+          const resp = await fetch(`https://www.omdbapi.com/?apikey=${OMDB_KEY}&i=${id}`);
+          return await resp.json();
+        }));
+        setMovies(data.filter(m => m && m.Title));
+      } catch (e) { console.error('OMDb fetch error', e); }
+    };
+    fetchMovies();
+  }, []);
+
+  useEffect(() => {
+    if(ticket && qrRef.current){
+      try{ QRCode.toCanvas(qrRef.current, ticket.orderId, { width: 140 }); }
+      catch(e){ console.error(e); }
+    }
+  }, [ticket]);
+
+  useEffect(() => { localStorage.setItem('cinema_bookings', JSON.stringify(bookings)); }, [bookings]);
+  useEffect(() => { localStorage.setItem('cinema_tickets', JSON.stringify(allTickets)); }, [allTickets]);
+
+  function loginHandler(e){
+    e.preventDefault();
+    const email = (new FormData(e.target).get('email') || '').trim();
+    if(!email || !email.includes('@')) return alert('Enter a valid email address.');
+    setUser(email);
+    localStorage.setItem('cinema_user', email);
+    setPage('home');
+  }
+
+  function logout(){
+    setUser(null);
+    localStorage.removeItem('cinema_user');
+    setPage('login');
+  }
+
+  function openBooking(movie){
+    setSelectedMovie(movie);
+    setSelectedSeats([]);
+    setCartFood([]);
+    setTicket(null);
+    setPage('booking');
+  }
+
+  function toggleSeat(label){
+    const movieKey = selectedMovie.imdbID;
+    const bookedForMovie = (bookings[movieKey] || []);
+    if(bookedForMovie.includes(label)) return;
+    setSelectedSeats(s => s.includes(label) ? s.filter(x=>x!==label) : [...s, label]);
+  }
+
+  function addFood(item){
+    setCartFood(c => [...c, item]);
+  }
+  function removeFood(idx){
+    setCartFood(c => c.filter((_,i)=>i!==idx));
+  }
+
+  function confirmBooking(){
+    if(!selectedMovie) return alert('No movie selected.');
+    if(selectedSeats.length === 0) return alert('Select at least one seat.');
+
+    const orderId = 'ORD-' + Math.random().toString(36).slice(2,9).toUpperCase();
+    const seatPrice = 250;
+    const totalSeats = selectedSeats.length * seatPrice;
+    const totalFood = cartFood.reduce((s,f)=>s+f.price,0);
+
+    const newTicket = {
+      orderId,
+      movie: selectedMovie.Title,
+      imdbID: selectedMovie.imdbID,
+      poster: selectedMovie.Poster,
+      seats: [...selectedSeats],
+      foods: [...cartFood],
+      total: totalSeats + totalFood,
+      buyer: user,
+      time: new Date().toISOString()
+    };
+   
+    const currentUserTickets = allTickets[user] || [];
+    setAllTickets({...allTickets, [user]: [...currentUserTickets, newTicket] });
+
+    const movieKey = selectedMovie.imdbID;
+    const movieBooked = new Set(bookings[movieKey] || []);
+    selectedSeats.forEach(s => movieBooked.add(s));
+    setBookings({...bookings, [movieKey]: Array.from(movieBooked) });
+   
+    setTicket(newTicket);
+    setPage('ticket');
+  }
+
+  function cancelBooking(ticketToCancel) {
+      if (!window.confirm("Are you sure you want to cancel this booking? The seats will be released.")) return;
+
+      const userTickets = (allTickets[user] || []).filter(t => t.orderId !== ticketToCancel.orderId);
+      setAllTickets({...allTickets, [user]: userTickets });
+
+      const movieKey = ticketToCancel.imdbID;
+      if (bookings[movieKey]) {
+          const seatsToFree = new Set(ticketToCancel.seats);
+          const updatedBookedSeats = bookings[movieKey].filter(seat => !seatsToFree.has(seat));
+          setBookings({ ...bookings, [movieKey]: updatedBookedSeats });
+      }
+      alert("Booking cancelled successfully.");
+  }
+ 
+  function getBookedSeatsForMovie(imdbID){
+    return bookings[imdbID] || [];
+  }
+
+  /* --- UI RENDER --- */
+  if(page === 'login'){
+    return (
+      <div className="login-page">
+        <div className="login-card">
+          <h2> Cinema Royale </h2>
+          <div className="login-sub">Sign in to manage bookings and view your tickets</div>
+          <form onSubmit={loginHandler}>
+            <input name="email" type="email" className="form-control mb-3" placeholder="Email address" required />
+            <div className="d-grid">
+              <button type="submit" className="btn btn-primary-custom">Sign in</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  if(page === 'home'){
+    const filtered = movies.filter(m => m.Title && m.Title.toLowerCase().includes(search.toLowerCase()));
+    return (
+      <div>
+        <nav className="d-flex align-items-center justify-content-between px-3 py-2 app-navbar">
+          <div className="d-flex align-items-center gap-3">
+            <div className="brand">Cinema Royale</div>
+            <input className="form-control form-control-sm" style={{width:240}} placeholder="Search movies..." value={search} onChange={e=>setSearch(e.target.value)} />
+          </div>
+          <div className="d-flex align-items-center gap-2">
+            <div className="me-2 muted" style={{fontSize:14}}>{ user }</div>
+            <button className="btn btn-outline-custom nav-btn" onClick={()=> setPage('profile')}>Profile</button>
+            <button className="btn btn-outline-custom nav-btn" onClick={()=> setDarkMode(d => !d)}>{ darkMode ? 'Light' : 'Dark' }</button>
+            <button className="btn btn-outline-danger nav-btn" onClick={logout}>Logout</button>
+          </div>
+        </nav>
+        <main className="container mt-4 mb-5">
+          <h5 className="mb-3">Popular movies</h5>
+          <div className="row g-3">
+            {filtered.map(m => (
+              <div className="col-md-3 col-sm-6" key={m.imdbID}>
+                <div className="movie-card">
+                  <img className="movie-poster" src={m.Poster} alt={m.Title} />
+                  <div className="movie-title">{m.Title} <div className="muted" style={{fontSize:12, marginTop:6}}>{m.Year} • {m.Genre}</div></div>
+                  <div className="movie-actions">
+                    <button className="btn btn-outline-custom" onClick={()=> { setSelectedMovie(m); setPage('details'); }}>Details</button>
+                    <button className="btn btn-primary-custom" onClick={()=> openBooking(m) }>Book</button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if(page === 'details' && selectedMovie){
+    return (
+      <div>
+        <nav className="d-flex align-items-center justify-content-between px-3 py-2 app-navbar">
+            <div className="brand">Cinema Royale</div>
+            <button className="btn btn-outline-custom nav-btn" onClick={()=> setPage('home')}>Back</button>
+        </nav>
+        <main className="container mt-4 mb-5">
+          <div className="row">
+            <div className="col-md-4">
+              <img src={selectedMovie.Poster} className="img-fluid rounded" alt={selectedMovie.Title} />
+            </div>
+            <div className="col-md-8">
+              <h3>{selectedMovie.Title}</h3>
+              <p className="muted">{selectedMovie.Genre} • {selectedMovie.Runtime} • {selectedMovie.Released}</p>
+              <p><strong>Plot</strong>: {selectedMovie.Plot}</p>
+              <div className="mt-4 d-flex gap-2">
+                <button className="btn btn-primary-custom" onClick={()=> openBooking(selectedMovie)}>Proceed to Book</button>
+                <button className="btn btn-outline-custom" onClick={()=> setPage('home')}>Back to list</button>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if(page === 'booking' && selectedMovie){
+    const rows = 6, cols = 8;
+    const seatRows = Array.from({length: rows}).map((_,ri) => {
+      const rowLabel = String.fromCharCode(65 + ri);
+      return Array.from({length: cols}).map((_,ci) => `${rowLabel}${ci+1}`);
+    });
+    const booked = getBookedSeatsForMovie(selectedMovie.imdbID);
+    const seatPrice = 250;
+    const total = selectedSeats.length * seatPrice + cartFood.reduce((s,f)=>s+f.price,0);
+
+    return (
+      <div>
+        <nav className="d-flex align-items-center justify-content-between px-3 py-2 app-navbar">
+          <div className="brand">Cinema Royale</div>
+          <button className="btn btn-outline-custom nav-btn" onClick={()=> setPage('home')}>Cancel</button>
+        </nav>
+        <main className="container mt-4 mb-5">
+          <div className="row">
+            <div className="col-lg-5 mb-4">
+              <div className="card p-3">
+                 <h5 style={{margin:0}}>{selectedMovie.Title}</h5>
+                 <div className="muted mb-3">{selectedMovie.Genre} • {selectedMovie.Runtime}</div>
+                 <h6 className="mb-2">Select Seats</h6>
+                <div className="seat-map">
+                  {seatRows.map((rowArr,ri) => (
+                    <div className="seat-row" key={ri}>
+                      <div className="seat-label muted">{String.fromCharCode(65 + ri)}</div>
+                      <div style={{display:'flex', gap:8}}>
+                        {rowArr.map(label => {
+                          const isBooked = booked.includes(label);
+                          const isSelected = selectedSeats.includes(label);
+                          const cls = isBooked ? 'seat booked' : (isSelected ? 'seat selected' : 'seat available');
+                          return (<div key={label} className={cls} onClick={() => { if(!isBooked) toggleSeat(label); }}>{label.slice(1)}</div>);
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 muted d-flex justify-content-center gap-3" style={{fontSize:13}}>
+                  <span><span style={{display:'inline-block',width:12,height:12,background:'#fff',borderRadius:4,marginRight:4,border:'1px solid rgba(0,0,0,0.06)'}}></span> Available</span>
+                  <span><span style={{display:'inline-block',width:12,height:12,background:'linear-gradient(90deg,var(--accent),var(--accent-2))',marginRight:4,borderRadius:4}}></span> Selected</span>
+                  <span><span style={{display:'inline-block',width:12,height:12,background:'#777',marginRight:4,borderRadius:4}}></span> Booked</span>
+                </div>
+              </div>
+              <div className="mt-3 card p-3">
+                <h6 className="mb-3">Add Snacks</h6>
+                <div className="d-flex flex-column gap-2">
+                  {foodItems.map(f => (
+                    <div className="food-item" key={f.id}>
+                      <img src={f.img} alt={f.name} style={{width:72,height:48,objectFit:'cover',borderRadius:6}} />
+                      <div style={{flex:1}}>
+                        <div style={{fontWeight:600}}>{f.name}</div>
+                        <div className="muted">₹{f.price}</div>
+                      </div>
+                      <div><button className="btn btn-outline-custom" onClick={()=> addFood(f)}>Add</button></div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="col-lg-7">
+              <div className="cart-summary">
+                <h6>Booking Summary</h6>
+                <div className="d-flex justify-content-between align-items-center mt-2">
+                  <div className="muted">Seats ({selectedSeats.length})</div>
+                  <div>₹{selectedSeats.length * seatPrice}</div>
+                </div>
+                <div className="mt-3">
+                  <div style={{fontWeight:700}}>Selected seats</div>
+                  <div className="muted" style={{marginTop:6}}>{ selectedSeats.length ? selectedSeats.join(', ') : 'No seats selected' }</div>
+                </div>
+                <hr />
+                <div>
+                  <h6 className="mb-2">Snacks in cart</h6>
+                  {cartFood.length === 0 ? <div className="muted">No snacks added</div> :
+                    cartFood.map((f, idx) => (
+                      <div key={idx} className="d-flex align-items-center justify-content-between" style={{padding:'6px 0'}}>
+                        <div style={{display:'flex', gap:10, alignItems:'center'}}>
+                          <img src={f.img} alt="" style={{width:56,height:36,objectFit:'cover',borderRadius:6}}/>
+                          <div>
+                            <div style={{fontWeight:600}}>{f.name}</div>
+                            <div className="muted">₹{f.price}</div>
+                          </div>
+                        </div>
+                        <div><button className="btn btn-sm btn-outline-custom" onClick={()=> removeFood(idx)}>Remove</button></div>
+                      </div>
+                    ))
+                  }
+                </div>
+                <hr />
+                <div className="d-flex justify-content-between align-items-center">
+                  <div style={{fontWeight:700}}>Total</div>
+                  <div style={{fontSize:18,fontWeight:700}}>₹{total}</div>
+                </div>
+                <div className="d-grid mt-3">
+                  <button className="btn btn-primary-custom" onClick={confirmBooking} disabled={selectedSeats.length===0}>Confirm Booking</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if(page === 'ticket' && ticket){
+    return (
+      <div>
+        <nav className="d-flex align-items-center justify-content-between px-3 py-2 app-navbar">
+          <div className="brand">Cinema Royale</div>
+          <div>
+            <button className="btn btn-outline-custom nav-btn me-2" onClick={()=> setPage('home')}>Home</button>
+            <button className="btn btn-outline-custom nav-btn" onClick={()=> setPage('profile')}>Profile</button>
+          </div>
+        </nav>
+        <main className="container mt-5">
+          <div className="row justify-content-center">
+            <div className="col-md-8">
+              <div className="ticket-card p-4">
+                <div className="d-flex gap-3">
+                  <img src={ticket.poster} alt="" style={{width:120,height:170,objectFit:'cover',borderRadius:8}} />
+                  <div style={{flex:1}}>
+                    <h5 style={{margin:0}}>{ticket.movie}</h5>
+                    <div className="muted">Order ID: {ticket.orderId}</div>
+                    <div style={{marginTop:12}}><strong>Seats:</strong> {ticket.seats.join(', ')}</div>
+                    <div style={{marginTop:6}}><strong>Snacks:</strong> {ticket.foods.length ? ticket.foods.map(f=>f.name).join(', ') : 'None'}</div>
+                    <div style={{marginTop:12,fontSize:18,fontWeight:700}}>Total: ₹{ticket.total}</div>
+                  </div>
+                  <div style={{width:150, textAlign:'center'}}>
+                    <canvas ref={qrRef} />
+                    <div className="muted" style={{marginTop:8}}>Show this QR at entry</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+ 
+  {/* THIS IS THE CORRECTED AND RESTORED PROFILE PAGE BLOCK */}
+  if(page === 'profile'){
+    const userTickets = allTickets[user] || [];
+    const sortedTickets = [...userTickets].sort((a,b) => new Date(b.time) - new Date(a.time));
+    return (
+      <div>
+        <nav className="d-flex align-items-center justify-content-between px-3 py-2 app-navbar">
+          <div className="brand">Cinema Royale</div>
+          <div>
+            <button className="btn btn-outline-custom nav-btn me-2" onClick={()=> setPage('home')}>Home</button>
+            <button className="btn btn-outline-danger nav-btn" onClick={logout}>Logout</button>
+          </div>
+        </nav>
+        <main className="container mt-4 mb-5">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <h5>Your Profile</h5> <div className="muted">Account: {user}</div>
+          </div>
+          <div className="mb-4">
+             <h5 className="mb-3">Booking Analysis</h5>
+             <div className="ticket-card p-3"><BookingHistoryChart tickets={userTickets} darkMode={darkMode} /></div>
+          </div>
+          <h5 className="mb-3">Your Bookings</h5>
+          {sortedTickets.length === 0 ? (
+            <div className="muted">You have no bookings yet.</div>
+          ) : (
+            <div className="row g-3">
+              {sortedTickets.map(t => (
+                <div key={t.orderId} className="col-md-6">
+                  <div className="ticket-card p-3 d-flex gap-3">
+                    <img src={t.poster} style={{width:90,height:130,objectFit:'cover',borderRadius:6}} alt={t.movie}/>
+                    <div style={{flex:1}}>
+                      <div style={{fontWeight:700}}>{t.movie}</div>
+                      <div className="muted" style={{fontSize:13, marginTop:2}}>{new Date(t.time).toLocaleString('en-IN')}</div>
+                      <div style={{marginTop:8}}>Seats: {t.seats.join(', ')}</div>
+                      <div style={{marginTop:6}}>Total: ₹{t.total}</div>
+                      <div className="mt-2 d-flex gap-2">
+                          <button className="btn btn-sm btn-outline-custom" onClick={()=> { setTicket(t); setPage('ticket'); }}>View</button>
+                          <button className="btn btn-sm btn-outline-danger" onClick={() => cancelBooking(t)}>Cancel</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </main>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
